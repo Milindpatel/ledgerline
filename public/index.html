@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ledgerline</title>
+    <style>
+      :root {
+        --bg: #f6f5f1;
+        --panel: #ffffff;
+        --ink: #1b1d1f;
+        --muted: #6b6f74;
+        --line: #e3e1da;
+        --accent: #0f6e5c;
+        --debit: #1f5fa8;
+        --credit: #a8471f;
+        --bad: #b3261e;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #121416;
+          --panel: #1a1d20;
+          --ink: #e7e5df;
+          --muted: #979ba0;
+          --line: #2c3035;
+          --accent: #4cc3a5;
+          --debit: #7fb0ec;
+          --credit: #eb9b78;
+          --bad: #f28b82;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--line);
+      }
+      header h1 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: -0.02em;
+      }
+      header h1 span {
+        color: var(--accent);
+      }
+      header p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      main {
+        display: grid;
+        gap: 16px;
+        padding: 16px 24px 40px;
+        grid-template-columns: 1fr 1fr;
+        max-width: 1280px;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px;
+        min-width: 0;
+      }
+      section.wide {
+        grid-column: 1 / -1;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 7px 6px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 12px;
+      }
+      td.num,
+      th.num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      }
+      .tb {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .tb div {
+        flex: 1 1 200px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px;
+      }
+      .tb strong {
+        display: block;
+        font-size: 18px;
+        margin-top: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+      .ok {
+        color: var(--accent);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      .dr {
+        color: var(--debit);
+      }
+      .cr {
+        color: var(--credit);
+      }
+      .pill {
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 99px;
+        border: 1px solid var(--line);
+        color: var(--muted);
+      }
+      form {
+        display: grid;
+        gap: 8px;
+        grid-template-columns: 1fr 1fr;
+      }
+      form label {
+        display: grid;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      form .full {
+        grid-column: 1 / -1;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        padding: 7px 9px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+      }
+      button {
+        background: var(--accent);
+        color: #fff;
+        border: 0;
+        cursor: pointer;
+      }
+      button.link {
+        background: none;
+        color: var(--accent);
+        padding: 0;
+      }
+      #msg {
+        min-height: 1.2em;
+        font-size: 13px;
+      }
+      @media (max-width: 860px) {
+        main {
+          grid-template-columns: 1fr;
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>ledger<span>line</span></h1>
+      <p>event-sourced double-entry ledger · live view</p>
+    </header>
+    <main>
+      <section class="wide">
+        <h2>Trial balance</h2>
+        <div class="tb" id="trial"></div>
+      </section>
+      <section>
+        <h2>Accounts</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Type</th>
+              <th class="num">Balance</th>
+            </tr>
+          </thead>
+          <tbody id="accounts"></tbody>
+        </table>
+      </section>
+      <section>
+        <h2>Post a transfer</h2>
+        <form id="transfer">
+          <label>Debit account<select name="debit" required></select></label>
+          <label>Credit account<select name="credit" required></select></label>
+          <label
+            >Amount (major units)<input
+              name="amount"
+              inputmode="decimal"
+              placeholder="12.50"
+              required
+          /></label>
+          <label>Description<input name="description" placeholder="Invoice #42" required /></label>
+          <button class="full" type="submit">Post transaction</button>
+          <div id="msg" class="full"></div>
+        </form>
+      </section>
+      <section class="wide">
+        <h2>Recent transactions</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Effective</th>
+              <th>Description</th>
+              <th>Postings</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="txs"></tbody>
+        </table>
+      </section>
+    </main>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
