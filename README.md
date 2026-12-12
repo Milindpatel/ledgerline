@@ -188,6 +188,32 @@ The integration suites reset the schema in `TEST_DATABASE_URL` (default `postgre
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, typecheck, build and the full suite against a Postgres service container, and builds the Docker image.
 
+## Performance
+
+`POST /transactions` on a 4 vCPU Intel Xeon (2.10 GHz) cloud VM with 15 GB RAM, PostgreSQL 16 with default settings (`synchronous_commit=on`), Node 22, a single API process with `LOG_LEVEL=warn`, and the load generator on the same machine. Each request carries a unique `Idempotency-Key`. Each row is the median of 3 runs of 20 s after a 5 s warm-up (measured December 2026).
+
+| Scenario             | Clients |  tx/s | p50 ms | p95 ms | p99 ms |
+| -------------------- | ------: | ----: | -----: | -----: | -----: |
+| Independent accounts |       1 |   254 |    3.8 |    5.6 |    6.8 |
+| Independent accounts |       8 | 1,096 |    6.8 |   11.5 |   14.8 |
+| Independent accounts |      32 | 1,106 |   28.4 |   39.4 |   45.6 |
+| One shared account   |       1 |   282 |    3.3 |    5.0 |    6.3 |
+| One shared account   |       8 |   366 |   21.9 |   30.3 |   34.7 |
+| One shared account   |      32 |   336 |   93.3 |  115.7 |  129.0 |
+
+- **Independent accounts:** each client moves money between its own wallets, so no transaction waits on another's row lock. Throughput levels off at about 1,100 tx/s from 8 clients on; the pool holds 10 connections (`src/db/pool.ts`) and the API is one process, so more clients add queueing, not throughput.
+- **One shared account:** every transaction debits the same cash account, so those writes take turns on one locked balance row by design.
+- **Correctness under load:** 0 errors across about 470,000 committed transactions, and the trial balance was still balanced afterwards. No webhook subscriptions were registered during the run.
+
+Reproduce (the script uses only Node built-ins and creates its own test accounts in whatever database the server uses):
+
+```bash
+docker compose up -d postgres && npm run build
+LOG_LEVEL=warn npm start &
+node bench/bench_ledgerline.mjs --url http://127.0.0.1:3000 \
+  --scenario independent,hot --concurrency 1,4,8,16,32 --warmup 5 --duration 20 --runs 3
+```
+
 ## Design decisions & trade-offs
 
 - **Event log + synchronous projections in the same transaction.** Read models are always consistent with the log: no eventual-consistency lag on balances, which a ledger can't tolerate. The cost is that writes pay for projection updates. Asynchronous projections, rebuilt from `/events`, remain possible for heavier read models such as analytics.
