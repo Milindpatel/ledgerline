@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wallet demo on ledgerline</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">◈</span>
+        <div>
+          <h1>Wallet</h1>
+          <p class="sub">A demo app whose every cent moves through the ledgerline API</p>
+        </div>
+      </div>
+      <div id="books" class="books" title="From GET /reports/trial-balance">
+        Checking the books…
+      </div>
+    </header>
+
+    <main>
+      <section class="people" id="people" aria-label="Wallets"></section>
+
+      <section class="grid">
+        <div class="panel">
+          <h2 id="acting">Send money</h2>
+          <form id="send-form" autocomplete="off">
+            <label
+              >To
+              <select id="send-to"></select
+            ></label>
+            <label
+              >Amount
+              <span class="money-input"
+                ><span>$</span
+                ><input id="send-amount" inputmode="decimal" placeholder="0.00" required
+              /></span>
+            </label>
+            <label
+              >Note <input id="send-note" maxlength="140" placeholder="Pizza, rent, ..."
+            /></label>
+            <p class="fee" id="fee-line">&nbsp;</p>
+            <label class="check"
+              ><input type="checkbox" id="send-retry" /> Simulate a network retry (the same request
+              sent twice with one Idempotency-Key)</label
+            >
+            <button type="submit" class="primary">Send</button>
+          </form>
+
+          <h2 class="gap">Top up from card</h2>
+          <form id="topup-form" class="row" autocomplete="off">
+            <button type="button" class="chip" data-amt="20">$20</button>
+            <button type="button" class="chip" data-amt="50">$50</button>
+            <button type="button" class="chip" data-amt="100">$100</button>
+            <span class="money-input small"
+              ><span>$</span><input id="topup-amount" inputmode="decimal" placeholder="Other"
+            /></span>
+            <button type="submit">Top up</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2 id="activity-title">Activity</h2>
+          <ol id="activity" class="activity"></ol>
+        </div>
+      </section>
+
+      <section class="grid hood">
+        <div class="panel">
+          <h2>Where the money is</h2>
+          <div id="where" class="where"></div>
+          <p class="hint">
+            Wallets are liabilities on the books: the money belongs to the customers. Every transfer
+            is one balanced journal entry, so this equation can't drift.
+          </p>
+        </div>
+        <div class="panel">
+          <h2>Under the hood: recent ledgerline calls</h2>
+          <table class="calls">
+            <thead>
+              <tr>
+                <th>Call</th>
+                <th>Idempotency-Key</th>
+                <th>Result</th>
+                <th class="num">ms</th>
+              </tr>
+            </thead>
+            <tbody id="calls"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

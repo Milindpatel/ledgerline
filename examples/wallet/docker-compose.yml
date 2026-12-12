@@ -1,0 +1,50 @@
+# One command: docker compose up --build
+# Run it from this folder. Starts Postgres 16, ledgerline (built from this repo) and the wallet demo.
+#   Wallet:                 http://localhost:8080
+#   ledgerline's dashboard: http://localhost:3000  (same entries, seen from the ledger's side)
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ledger
+      POSTGRES_DB: ledger
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ledger -d ledger']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  ledgerline:
+    build:
+      context: ../..
+    environment:
+      DATABASE_URL: postgres://ledger:ledger@postgres:5432/ledger
+      PORT: 3000
+      LOG_LEVEL: warn
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/health || exit 1']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  wallet:
+    build: .
+    environment:
+      LEDGERLINE_URL: http://ledgerline:3000
+      PORT: 8080
+    ports:
+      - '8080:8080'
+    depends_on:
+      ledgerline:
+        condition: service_healthy
+
+volumes:
+  pgdata:

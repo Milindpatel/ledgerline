@@ -1,0 +1,15 @@
+{
+  "name": "ledgerline-wallet-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A small wallet app (top up, send with a fee, undo) whose every cent moves through the ledgerline API.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}
